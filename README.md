@@ -1,0 +1,63 @@
+# Pet Groomers Malta website
+
+One-product store (petgroomersmalta.com) for the 3-in-1 pet steam brush, in orange and white. Plain HTML/CSS/JS, no build step.
+
+## Run it locally
+In a terminal (WSL):
+
+    cd /mnt/c/Users/tempu/Desktop/petgroomers-site
+    python3 -m http.server 8080
+
+Then open http://localhost:8080 in your browser.
+
+## Files
+- index.html: landing homepage
+- products/steam-brush/index.html: product page (gallery, colours, packs, add to cart)
+- contact/, terms/, policies/: contact form, terms, delivery/returns/privacy
+- assets/app.js: SETTINGS at the top (prices, colours, offer, WhatsApp, Shopify)
+- assets/styles.css: design. Colours: charcoal #1c2530, orange #d6490a (buttons) and #f47a1f (accents), grey #f5f5f5 (matches the photo background). Fonts: Poppins (headings), Inter (body).
+- assets/img/: product photos, logo, icons, share image
+- robots.txt, sitemap.xml: for Google
+
+## Swapping in the real logo
+Replace assets/img/logo.png, logo.webp (dark text, header) and logo-white.png (footer) with the same file names. The current ones are temporary. Also redo favicon-48.png, apple-touch-icon.png, icon-512.png and og-image.jpg.
+
+## To do before launch
+1. Check every product claim against a real sample: the mist is not hot, plain water only, the button and handle work as described, and what is in the box. The FAQ and "How to use" say these things to customers.
+2. Confirm the importer paperwork with the supplier: CE marking and declaration of conformity. It is a rechargeable electrical product, so the battery and WEEE rules apply to you as the EU importer.
+3. Photos: the current ones are cropped from a supplier screenshot, so they are low resolution. Replace with the supplier's originals or your own, keeping the file names (square, about 1200x1200).
+4. Prices in assets/app.js are provisional. If you change them, also change them in the structured data at the top of products/steam-brush/index.html, in `offer.text`, and the "from" fallbacks.
+5. Dates: `offer` and `welcome` end 31 Dec 2026. Only run them once the stock is in Malta, and keep `delivery` true to how you really deliver.
+6. Shopify: create the product with 6 variants (pack x colour): 1 brush €29.99, 2 brushes €49.99, 3 brushes €64.99, each in Orange and White. Put the store domain and variant IDs in assets/app.js, and create the code GROOM40 (40%, one per customer, ends with the offer) under Discounts. Until then, Checkout sends the order to WhatsApp.
+7. Meta Pixel: paste your Pixel snippet into the <head> of every page, add a cookie consent banner, and add a line about it to the Privacy section.
+8. Footer and Terms: add the registered business name, address and VAT number once registered.
+9. Reviews: only add real customer reviews.
+
+## SEO checklist (done)
+- Unique title (under 60 chars) and meta description (under 160) on every page
+- Self-referencing canonical with trailing slash; hreflang en-MT + x-default on every page and in sitemap.xml
+- `<html lang="en-MT">`, one H1 per page, no skipped heading levels
+- Open Graph / Twitter tags per page; JSON-LD: Organization, WebSite, Product (offers, shipping, returns), BreadcrumbList
+- sitemap.xml with lastmod (update the date when pages change) and robots.txt
+
+## Snippets
+
+### Review card (home page, inside `<div class="reviews">`, real reviews only)
+```html
+          <article class="review">
+            <img src="/assets/img/reviews/NAME.jpg" alt="Customer's dog" width="600" height="600" loading="lazy">
+            <div class="review-body">
+              <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
+              <p>"Review text, in the customer's own words (English or Maltese)."</p>
+              <p class="review-who"><strong>First name</strong> · Locality · Verified buyer</p>
+            </div>
+          </article>
+```
+
+## Urgency (assets/app.js CONFIG)
+- `delivery`: cut-off hour (Malta time) and delivery days. Drives the live countdown.
+- `welcome`: "Brush the fur away" popup (10 s after landing or on exit intent, rests 24 hours after closing) that reveals a code and applies it to the cart, Shopify checkout (`?discount=CODE`) and WhatsApp orders. Offered only until `endsAt`. Add `?scratch=1` to any URL to test it.
+- `christmas`: last order date for Christmas delivery, shown on the product page from `showFrom`.
+- `offer`: text + real end date shows the top bar with a countdown. Leave text empty to hide.
+- `stockLeft`: real number of brushes left shows "Only N brushes left in this batch". `null` hides it.
+- Never use fake timers, fake stock or sales that never end: it's illegal under EU consumer law and gets Meta ads rejected.
