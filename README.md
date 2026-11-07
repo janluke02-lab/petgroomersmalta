@@ -15,12 +15,13 @@ Then open http://localhost:8080 in your browser.
 - products/steam-brush/index.html: product page (gallery, colours, packs, add to cart)
 - contact/, terms/, policies/: contact form, terms, delivery/returns/privacy
 - assets/app.js: SETTINGS at the top (prices, colours, offer, WhatsApp, Shopify)
-- assets/styles.css: design. Colours: charcoal #1c2530, orange #d6490a (buttons) and #f47a1f (accents), grey #f5f5f5 (matches the photo background). Fonts: Poppins (headings), Inter (body).
+- assets/styles.css: design. Colours: logo teal #034e4e, logo mint #d7ede4, orange #d6490a (buy buttons, urgency) and #f47a1f (accents). Fonts: Poppins (headings), Inter (body).
 - assets/img/: product photos, logo, icons, share image
 - robots.txt, sitemap.xml: for Google
 
-## Swapping in the real logo
-Replace assets/img/logo.png, logo.webp (dark text, header) and logo-white.png (footer) with the same file names. The current ones are temporary. Also redo favicon-48.png, apple-touch-icon.png, icon-512.png and og-image.jpg.
+## Logo and photos
+- assets/img/logo.png, logo.webp (teal, header) and logo-white.png (footer) are transparent cut-outs of the real logo. The favicon and app icons use the logo's cat.
+- steam-brush-*.webp are transparent cut-outs used on the site. The .jpg versions keep their grey background and are used for Google product data. Replace both when you get better photos.
 
 ## To do before launch
 1. Check every product claim against a real sample: the mist is not hot, plain water only, the button and handle work as described, and what is in the box. The FAQ and "How to use" say these things to customers.
@@ -28,7 +29,7 @@ Replace assets/img/logo.png, logo.webp (dark text, header) and logo-white.png (f
 3. Photos: the current ones are cropped from a supplier screenshot, so they are low resolution. Replace with the supplier's originals or your own, keeping the file names (square, about 1200x1200).
 4. Prices in assets/app.js are provisional. If you change them, also change them in the structured data at the top of products/steam-brush/index.html, in `offer.text`, and the "from" fallbacks.
 5. Dates: `offer` and `welcome` end 31 Dec 2026. Only run them once the stock is in Malta, and keep `delivery` true to how you really deliver.
-6. Shopify: create the product with 6 variants (pack x colour): 1 brush €29.99, 2 brushes €49.99, 3 brushes €64.99, each in Orange and White. Put the store domain and variant IDs in assets/app.js, and create the code GROOM40 (40%, one per customer, ends with the offer) under Discounts. Until then, Checkout sends the order to WhatsApp.
+6. Shopify: create the product with 6 variants (pack x colour): 1 brush €58.32, 2 brushes €99.98, 3 brushes €133.32 (with GROOM40: €34.99, €59.99, €79.99), each in Orange and White. Put the store domain and variant IDs in assets/app.js, and create the code GROOM40 (40%, one per customer, ends with the offer) under Discounts. Until then, Checkout sends the order to WhatsApp.
 7. Meta Pixel: paste your Pixel snippet into the <head> of every page, add a cookie consent banner, and add a line about it to the Privacy section.
 8. Footer and Terms: add the registered business name, address and VAT number once registered.
 9. Reviews: only add real customer reviews.

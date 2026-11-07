@@ -6,9 +6,9 @@ const CONFIG = {
 
   // Packs. Prices must match the structured data in products/steam-brush/index.html.
   packs: {
-    1: { name: "1 brush",   sub: "Try it out",       price: 29.99, sku: "PG-STEAM-X1" },
-    2: { name: "2 brushes", sub: "One for each pet", price: 49.99, sku: "PG-STEAM-X2" },
-    3: { name: "3 brushes", sub: "Spares and gifts", price: 64.99, sku: "PG-STEAM-X3" },
+    1: { name: "1 brush",   sub: "Try it out",       price: 58.32, sku: "PG-STEAM-X1" },
+    2: { name: "2 brushes", sub: "One for each pet", price: 99.98, sku: "PG-STEAM-X2" },
+    3: { name: "3 brushes", sub: "Spares and gifts", price: 133.32, sku: "PG-STEAM-X3" },
   },
   colours: {
     orange: { name: "Orange", image: "/assets/img/steam-brush-orange.webp" },
@@ -21,7 +21,7 @@ const CONFIG = {
 
   // Real offers only. Leave text empty to hide. endsAt must be the genuine end of the offer.
   // e.g. offer: { text: "Christmas: Buy 2, get 1 FREE", endsAt: "2026-12-24T23:59:00+01:00" },
-  offer: { text: "🐾 Launch offer: 40% OFF, 1 brush just €17.99", endsAt: "2026-12-31T23:59:00+01:00" },
+  offer: { text: "🐾 Launch offer: 40% OFF, 1 brush just €34.99", endsAt: "2026-12-31T23:59:00+01:00" },
 
   // "Brush away the fur" launch discount. Create the same code in Shopify (Discounts) before going live.
   // It is only offered and applied until endsAt. Set code to "" to switch the scratch card off.
@@ -200,6 +200,11 @@ let showSlide = () => {};
 const discountOff = (price, d) => (d ? Math.round(price * d.percent) / 100 : 0);
 function renderPrices() {
   const d = activeDiscount();
+  // "From" price: the launch price while anyone can still claim the code, then the normal price
+  $$("[data-from-price]").forEach((el) => {
+    const p = CONFIG.packs[1].price;
+    el.textContent = euro(p - discountOff(p, welcomeLive() ? W : null));
+  });
   $$("[data-pack-price]").forEach((el) => {
     const p = CONFIG.packs[el.dataset.packPrice];
     if (p) el.textContent = euro(p.price - discountOff(p.price, d));
