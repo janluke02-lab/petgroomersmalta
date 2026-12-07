@@ -28,7 +28,7 @@ Then open http://localhost:8080 in your browser.
 2. Confirm the importer paperwork with the supplier: CE marking and declaration of conformity. It is a rechargeable electrical product, so the battery and WEEE rules apply to you as the EU importer.
 3. Photos: the current ones are cropped from a supplier screenshot, so they are low resolution. Replace with the supplier's originals or your own, keeping the file names (square, about 1200x1200).
 4. Prices in assets/app.js are provisional. If you change them, also change them in the structured data at the top of products/steam-brush/index.html, in `offer.text`, and the "from" fallbacks.
-5. Dates: `offer` and `welcome` end 31 Dec 2026. Only run them once the stock is in Malta, and keep `delivery` true to how you really deliver.
+5. Dates: `offer` and `welcome` end 31 Dec 2026, and the countdowns count down to that. After it ends, the normal prices apply automatically. Christmas last order date: `christmas.lastOrder` (18 Dec, to fit 1-3 working days).
 6. Shopify: create the product with 6 variants (pack x colour): 1 brush €58.32, 2 brushes €99.98, 3 brushes €133.32 (with GROOM40: €34.99, €59.99, €79.99), each in Orange and White. Put the store domain and variant IDs in assets/app.js, and create the code GROOM40 (40%, one per customer, ends with the offer) under Discounts. Until then, Checkout sends the order to WhatsApp.
 7. Meta Pixel: paste your Pixel snippet into the <head> of every page, add a cookie consent banner, and add a line about it to the Privacy section.
 8. Footer and Terms: add the registered business name, address and VAT number once registered.
@@ -56,9 +56,18 @@ Then open http://localhost:8080 in your browser.
 ```
 
 ## Urgency (assets/app.js CONFIG)
-- `delivery`: cut-off hour (Malta time) and delivery days. Drives the live countdown.
+- `delivery.time`: the delivery promise shown everywhere ("1-3 working days"). Delivery is free. If this changes, also update the wording in the HTML pages and the shipping times in the product structured data.
 - `welcome`: "Brush the fur away" popup (10 s after landing or on exit intent, rests 24 hours after closing) that reveals a code and applies it to the cart, Shopify checkout (`?discount=CODE`) and WhatsApp orders. Offered only until `endsAt`. Add `?scratch=1` to any URL to test it.
 - `christmas`: last order date for Christmas delivery, shown on the product page from `showFrom`.
 - `offer`: text + real end date shows the top bar with a countdown. Leave text empty to hide.
 - `stockLeft`: real number of brushes left shows "Only N brushes left in this batch". `null` hides it.
 - Never use fake timers, fake stock or sales that never end: it's illegal under EU consumer law and gets Meta ads rejected.
+
+## Hosting (GitHub Pages)
+- The site is a public GitHub repository with GitHub Pages turned on (Settings > Pages > Deploy from branch: main, folder: / root).
+- `CNAME` holds the domain (petgroomersmalta.com). `.nojekyll` makes GitHub serve the files as they are.
+- DNS at the domain registrar:
+  - 4 x `A` records for `@`: 185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153
+  - `CNAME` record for `www` pointing to `janluke02-lab.github.io`
+- After DNS works, tick "Enforce HTTPS" in Settings > Pages.
+- Media: `assets/img/steam-brush-in-hand|loose-hair|calm-dog` are stills from our own videos; `assets/video/steam-brush-in-action.mp4` is a muted 10-second clip.

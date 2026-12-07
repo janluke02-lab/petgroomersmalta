@@ -15,9 +15,8 @@ const CONFIG = {
     white:  { name: "White",  image: "/assets/img/steam-brush-white.webp" },
   },
 
-  // Delivery cut-off (Malta time). Orders before cutoffHour on a delivery day arrive the next delivery day.
-  // Keep this true to how you actually deliver: the countdown promises it to customers.
-  delivery: { cutoffHour: 18, days: [1, 2, 3, 4, 5] }, // 0 = Sunday ... 6 = Saturday
+  // Delivery promise shown on the site. Keep it true to how you actually deliver.
+  delivery: { time: "1-3 working days" },
 
   // Real offers only. Leave text empty to hide. endsAt must be the genuine end of the offer.
   // e.g. offer: { text: "Christmas: Buy 2, get 1 FREE", endsAt: "2026-12-24T23:59:00+01:00" },
@@ -28,7 +27,7 @@ const CONFIG = {
   welcome: { code: "GROOM40", percent: 40, endsAt: "2026-12-31T23:59:00+01:00", delaySeconds: 10 },
 
   // Christmas deadline line on the product page, shown from showFrom until lastOrder.
-  christmas: { showFrom: "2026-11-15T00:00:00+01:00", lastOrder: "2026-12-22T18:00:00+01:00" },
+  christmas: { showFrom: "2026-11-15T00:00:00+01:00", lastOrder: "2026-12-18T18:00:00+01:00" },
 
   // Real stock only. Set to the number of brushes you actually have left, or null to hide.
   stockLeft: null,
@@ -114,57 +113,38 @@ if (contactForm) {
   });
 }
 
-// ---------- Urgency: delivery cut-off, real offer end, real stock ----------
-const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const maltaNow = () => new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Malta" }));
-const isDeliveryDay = (d) => CONFIG.delivery.days.includes(d.getDay());
-const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-const nextDeliveryDay = (d) => { let x = addDays(d, 1); while (!isDeliveryDay(x)) x = addDays(x, 1); return x; };
+// ---------- Urgency: real offer end, real stock ----------
+const pad = (n) => String(n).padStart(2, "0");
 const fmtLeft = (ms) => {
   const m = Math.max(1, Math.ceil(ms / 60000));
   const h = Math.floor(m / 60);
   return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : h ? `${h}h ${m % 60}m` : `${m}m`;
 };
 
-function deliveryCutoff() {
-  const now = maltaNow();
-  let orderDay = new Date(now);
-  const cutoffOn = (d) => { const c = new Date(d); c.setHours(CONFIG.delivery.cutoffHour, 0, 0, 0); return c; };
-  if (!isDeliveryDay(orderDay) || now >= cutoffOn(orderDay)) {
-    orderDay = nextDeliveryDay(orderDay);
-  }
-  const deadline = cutoffOn(orderDay);
-  const arrives = nextDeliveryDay(orderDay);
-  const tomorrow = addDays(now, 1).toDateString() === arrives.toDateString();
-  const label = tomorrow ? "tomorrow" : `${DAY_NAMES[arrives.getDay()].slice(0, 3)} ${arrives.getDate()} ${arrives.toLocaleString("en-GB", { month: "short" })}`;
-  return { left: deadline - now, label, sameDay: deadline.toDateString() === now.toDateString() };
-}
-
-const pad = (n) => String(n).padStart(2, "0");
 function renderUrgency() {
-  const c = deliveryCutoff();
-  const secs = Math.max(0, Math.floor(c.left / 1000));
-  const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), sec = secs % 60;
-  const clock = `${pad(h)}:${pad(m)}:${pad(sec)}`;
-  const short = h ? `${h}h ${pad(m)}m` : `${m}m ${pad(sec)}s`;
+  const ends = CONFIG.offer.endsAt ? new Date(CONFIG.offer.endsAt) - new Date() : 0;
+  const live = Boolean(CONFIG.offer.text) && ends > 0;
+  const secs = Math.max(0, Math.floor(ends / 1000));
+  const d = Math.floor(secs / 86400), h = Math.floor((secs % 86400) / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
+  const time = CONFIG.delivery.time;
 
-  $$("[data-cutoff-day]").forEach((el) => (el.textContent = c.label));
-  $$("[data-clock]").forEach((el) => (el.textContent = clock));
-  $$("[data-urgency-bar], [data-cutoff-big]").forEach((el) => (el.hidden = false));
+  $$("[data-urgency-bar], [data-cutoff-big]").forEach((el) => (el.hidden = !live));
+  $$("[data-clock]").forEach((el) => (el.textContent = `${d}d ${pad(h)}:${pad(m)}:${pad(s)}`));
+  $$("[data-cd-d]").forEach((el) => (el.textContent = pad(d)));
   $$("[data-cd-h]").forEach((el) => (el.textContent = pad(h)));
   $$("[data-cd-m]").forEach((el) => (el.textContent = pad(m)));
-  $$("[data-cd-s]").forEach((el) => (el.textContent = pad(sec)));
+  $$("[data-cd-s]").forEach((el) => (el.textContent = pad(s)));
   $$("[data-cutoff]").forEach((el) => {
-    $("[data-cutoff-text]", el).innerHTML = `Order within <strong>${short}</strong> for free delivery <strong>${c.label}</strong>`;
+    $("[data-cutoff-text]", el).innerHTML = live
+      ? `<strong>Free delivery</strong> in ${time} · launch offer ends in <strong>${fmtLeft(ends)}</strong>`
+      : `<strong>Free delivery</strong> across Malta in ${time}`;
     el.hidden = false;
   });
-  $$("[data-cutoff-mini]").forEach((el) => (el.innerHTML = `Order in ${short} · arrives ${c.label}`));
+  $$("[data-cutoff-mini]").forEach((el) => (el.textContent = live ? `${W.percent}% off ends in ${fmtLeft(ends)}` : `Free delivery in ${time}`));
 
-  const ends = CONFIG.offer.endsAt ? new Date(CONFIG.offer.endsAt) - new Date() : 0;
   $$("[data-offer]").forEach((el) => {
-    const on = CONFIG.offer.text && ends > 0;
-    el.hidden = !on;
-    if (on) {
+    el.hidden = !live;
+    if (live) {
       $("[data-offer-text]", el).textContent = CONFIG.offer.text;
       $("[data-offer-countdown]", el).textContent = fmtLeft(ends);
     }

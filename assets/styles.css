@@ -738,3 +738,12 @@ h1, h2, h3 { letter-spacing: -.02em; }
 .wait .timeline li.bad::before { background: var(--blue); }
 .step-num { color: var(--navy); }
 .trio-ic { background: var(--navy); }
+
+/* Real footage */
+.action .split { align-items: center; }
+.action-video { width: 100%; max-width: 360px; aspect-ratio: 9 / 16; object-fit: cover; margin: 0 auto; border-radius: var(--r); background: var(--tint); box-shadow: 0 24px 50px -24px rgba(3, 78, 78, .45); }
+.ub-clock { min-width: 0; }
+.cb-digits span { min-width: 56px; }
+@media (max-width: 420px) { .cb-digits span { min-width: 48px; } .cb-digits b { font-size: 1.6rem; } }
+
+@media (max-width: 860px) { .action-video { max-width: 270px; } }
