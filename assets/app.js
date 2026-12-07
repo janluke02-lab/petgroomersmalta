@@ -449,7 +449,7 @@ $$("[data-checkout]").forEach((b) =>
       "",
       "Name:",
       "Address:",
-      "Payment (cash on delivery / card):",
+      "Payment: card / PayPal",
     ].filter((l) => l !== null).join("\n");
     window.open(waLink(msg), "_blank", "noopener");
   })
