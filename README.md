@@ -29,7 +29,7 @@ Then open http://localhost:8080 in your browser.
 3. Photos: the current ones are cropped from a supplier screenshot, so they are low resolution. Replace with the supplier's originals or your own, keeping the file names (square, about 1200x1200).
 4. Prices in assets/app.js are provisional. If you change them, also change them in the structured data at the top of products/steam-brush/index.html, in `offer.text`, and the "from" fallbacks.
 5. Dates: `offer` and `welcome` end 31 Dec 2026, and the countdowns count down to that. After it ends, the normal prices apply automatically. Christmas last order date: `christmas.lastOrder` (18 Dec, to fit 1-3 working days).
-6. Shopify: create the product with 6 variants (pack x colour): 1 brush €58.32, 2 brushes €99.98, 3 brushes €133.32 (with GROOM40: €34.99, €59.99, €79.99), each in Orange and White. Put the store domain and variant IDs in assets/app.js, and create the code GROOM40 (40%, one per customer, ends with the offer) under Discounts. Until then, Checkout sends the order to WhatsApp.
+6. Shopify (store v40rkt-qb.myshopify.com) is set up: product "3-in-1 Steam Brush" (6 variants, IDs in assets/app.js), free Malta delivery, discount GROOM40 (40%, once per customer, ends 31 Dec 2026). To switch the website's Checkout button from WhatsApp to Shopify, set `shopifyLive: true` in assets/app.js, but only after the store has a plan, a payment method (card + Cash on Delivery) and its password turned off.
 7. Meta Pixel: paste your Pixel snippet into the <head> of every page, add a cookie consent banner, and add a line about it to the Privacy section.
 8. Footer and Terms: add the registered business name, address and VAT number once registered.
 9. Reviews: only add real customer reviews.

@@ -36,8 +36,17 @@ const CONFIG = {
   //   shopifyDomain: your-store.myshopify.com
   //   variantIds: from Shopify admin > Products > variant URL (the number at the end), one per pack and colour
   // Until then, checkout sends the order to WhatsApp instead.
-  shopifyDomain: "",
-  variantIds: { "1-orange": "", "1-white": "", "2-orange": "", "2-white": "", "3-orange": "", "3-white": "" },
+  // Set shopifyLive to true once the Shopify store has a plan and its password is turned off.
+  shopifyLive: false,
+  shopifyDomain: "v40rkt-qb.myshopify.com",
+  variantIds: {
+    "1-orange": "68560320102620",
+    "1-white": "68560320135388",
+    "2-orange": "68560320168156",
+    "2-white": "68560320200924",
+    "3-orange": "68560320233692",
+    "3-white": "68560320266460",
+  },
 };
 // ====================================================================
 
@@ -424,7 +433,7 @@ $$("[data-checkout]").forEach((b) =>
     const total = cartTotal() - (d ? Math.round(cartTotal() * d.percent) / 100 : 0);
     track("InitiateCheckout", { currency: "EUR", value: total, num_items: cartCount() });
 
-    const ready = CONFIG.shopifyDomain && items.every(([k]) => CONFIG.variantIds[k]);
+    const ready = CONFIG.shopifyLive && CONFIG.shopifyDomain && items.every(([k]) => CONFIG.variantIds[k]);
     if (ready) {
       // Shopify cart permalink: hands the cart to Shopify's secure checkout
       const lines = items.map(([k, q]) => `${CONFIG.variantIds[k]}:${q}`).join(",");
