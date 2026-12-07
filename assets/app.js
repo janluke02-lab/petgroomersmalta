@@ -37,7 +37,7 @@ const CONFIG = {
   //   variantIds: from Shopify admin > Products > variant URL (the number at the end), one per pack and colour
   // Until then, checkout sends the order to WhatsApp instead.
   // Set shopifyLive to true once the Shopify store has a plan and its password is turned off.
-  shopifyLive: false,
+  shopifyLive: true,
   shopifyDomain: "v40rkt-qb.myshopify.com",
   variantIds: {
     "1-orange": "68560320102620",
