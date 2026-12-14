@@ -11,8 +11,8 @@ const CONFIG = {
     3: { name: "3 brushes", sub: "Spares and gifts", price: 103.31, sku: "PG-STEAM-X3" },
   },
   colours: {
-    orange: { name: "Orange", image: "/assets/img/steam-brush-orange.webp" },
-    white:  { name: "White",  image: "/assets/img/steam-brush-white.webp" },
+    orange: { name: "Orange", image: "/assets/img/steam-brush-orange-cutout.webp" },
+    white:  { name: "White",  image: "/assets/img/steam-brush-white-cutout.webp" },
   },
 
   // Delivery promise shown on the site. Keep it true to how you actually deliver.
