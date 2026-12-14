@@ -1,8 +1,7 @@
 // ================= SETTINGS: edit before going live =================
 const CONFIG = {
   // Contact details shown on the site
-  whatsapp: "35699031202",          // international format, digits only
-  phoneDisplay: "+356 9903 1202",
+  whatsapp: "35699031202",          // used only for the WhatsApp buttons, never shown as text
 
   // Packs. Prices must match the structured data in products/steam-brush/index.html.
   packs: {
@@ -82,7 +81,6 @@ $$("[data-whatsapp]").forEach((a) => {
   a.target = "_blank";
   a.rel = "noopener";
 });
-$$("[data-contact=phone]").forEach((el) => (el.textContent = CONFIG.phoneDisplay));
 $$("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
 
 // ---------- Contact form: sends the message to WhatsApp (no server needed) ----------
