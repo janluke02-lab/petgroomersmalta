@@ -14,7 +14,7 @@ Then open http://localhost:8080 in your browser.
 - index.html: landing homepage
 - products/steam-brush/index.html: product page (gallery, colours, packs, add to cart)
 - contact/, terms/, policies/: contact form, terms, delivery/returns/privacy
-- assets/app.js: SETTINGS at the top (prices, colours, offer, WhatsApp, Shopify)
+- assets/app.js: SETTINGS at the top (prices, colours, offer, contact form, Shopify)
 - assets/styles.css: design. Colours: logo teal #034e4e, logo mint #d7ede4, orange #d6490a (buy buttons, urgency) and #f47a1f (accents). Fonts: Poppins (headings), Inter (body).
 - assets/img/: product photos, logo, icons, share image
 - robots.txt, sitemap.xml: for Google
@@ -29,7 +29,7 @@ Then open http://localhost:8080 in your browser.
 3. Photos: the current ones are cropped from a supplier screenshot, so they are low resolution. Replace with the supplier's originals or your own, keeping the file names (square, about 1200x1200).
 4. Prices in assets/app.js are provisional. If you change them, also change them in the structured data at the top of products/steam-brush/index.html, in `offer.text`, and the "from" fallbacks.
 5. Dates: `offer` and `welcome` end 31 Dec 2026, and the countdowns count down to that. After it ends, the normal prices apply automatically. Christmas last order date: `christmas.lastOrder` (18 Dec, to fit 1-3 working days).
-6. Shopify (store v40rkt-qb.myshopify.com) is set up: product "3-in-1 Steam Brush" (6 variants, IDs in assets/app.js), free Malta delivery, discount GROOM40 (40%, once per customer, ends 31 Dec 2026). To switch the website's Checkout button from WhatsApp to Shopify, set `shopifyLive: true` in assets/app.js, but only after the store has a plan, a payment method (card + Cash on Delivery) and its password turned off.
+6. Shopify (store v40rkt-qb.myshopify.com) is set up: product "3-in-1 Steam Brush" (6 variants, IDs in assets/app.js), free Malta delivery, discount GROOM40 (40%, once per customer, ends 31 Dec 2026). The website's Checkout button needs `shopifyLive: true` in assets/app.js, but only after the store has a plan, a payment method (card + Cash on Delivery) and its password turned off.
 7. Meta Pixel: paste your Pixel snippet into the <head> of every page, add a cookie consent banner, and add a line about it to the Privacy section.
 8. Footer and Terms: add the registered business name, address and VAT number once registered.
 9. Reviews: only add real customer reviews.
@@ -57,7 +57,7 @@ Then open http://localhost:8080 in your browser.
 
 ## Urgency (assets/app.js CONFIG)
 - `delivery.time`: the delivery promise shown everywhere ("1-3 working days"). Delivery is free. If this changes, also update the wording in the HTML pages and the shipping times in the product structured data.
-- `welcome`: "Brush the fur away" popup (10 s after landing or on exit intent, rests 24 hours after closing) that reveals a code and applies it to the cart, Shopify checkout (`?discount=CODE`) and WhatsApp orders. Offered only until `endsAt`. Add `?scratch=1` to any URL to test it.
+- `welcome`: "Brush the fur away" popup (10 s after landing or on exit intent, rests 24 hours after closing) that reveals a code and applies it to the cart, Shopify checkout (`?discount=CODE`). Offered only until `endsAt`. Add `?scratch=1` to any URL to test it.
 - `christmas`: last order date for Christmas delivery, shown on the product page from `showFrom`.
 - `offer`: text + real end date shows the top bar with a countdown. Leave text empty to hide.
 - `stockLeft`: real number of brushes left shows "Only N brushes left in this batch". `null` hides it.

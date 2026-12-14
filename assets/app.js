@@ -1,7 +1,7 @@
 // ================= SETTINGS: edit before going live =================
 const CONFIG = {
-  // Contact details shown on the site
-  whatsapp: "35699031202",          // used only for the WhatsApp buttons, never shown as text
+  // Contact form: Shopify emails the message to the store owner (page template page.pgm-contact.liquid)
+  contactUrl: "https://v40rkt-qb.myshopify.com/pages/send-message?v=3",
 
   // Packs. Prices must match the structured data in products/steam-brush/index.html.
   packs: {
@@ -34,7 +34,6 @@ const CONFIG = {
   // Shopify checkout. Fill in once the product exists in Shopify:
   //   shopifyDomain: your-store.myshopify.com
   //   variantIds: from Shopify admin > Products > variant URL (the number at the end), one per pack and colour
-  // Until then, checkout sends the order to WhatsApp instead.
   // Set shopifyLive to true once the Shopify store has a plan and its password is turned off.
   shopifyLive: true,
   shopifyDomain: "v40rkt-qb.myshopify.com",
@@ -74,26 +73,30 @@ const W = CONFIG.welcome;
 const welcomeLive = () => Boolean(W.code) && new Date() < new Date(W.endsAt);
 const activeDiscount = () => (welcomeLive() && ls.get("pg_code") === W.code ? W : null);
 
-// ---------- Contact links, year ----------
-const waLink = (text) => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text)}`;
-$$("[data-whatsapp]").forEach((a) => {
-  a.href = waLink(a.dataset.whatsapp || "Hi Pet Groomers Malta!");
-  a.target = "_blank";
-  a.rel = "noopener";
-});
+// ---------- Year ----------
 $$("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
 
-// ---------- Contact form: sends the message to WhatsApp (no server needed) ----------
+// ---------- Contact form: emails us the message ----------
 const contactForm = $("[data-contact-form]");
 if (contactForm) {
+  if (new URLSearchParams(location.search).has("sent")) {
+    $("[data-form-ok]", contactForm).hidden = false;
+    history.replaceState(null, "", location.pathname);
+  }
+  // Coming back with the Back button: make Send usable again
+  window.addEventListener("pageshow", () => {
+    const btn = $("button[type=submit]", contactForm);
+    btn.disabled = false;
+    btn.textContent = "Send";
+  });
   contactForm.addEventListener("submit", (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(contactForm));
     const err = $("[data-form-error]", contactForm);
     const problem = !f.name.trim() ? ["name", "Please add your name."]
       : !f.comment.trim() ? ["comment", "Please write your message."]
-      : !f.email.trim() && !f.phone.trim() ? ["email", "Please add an email or phone number so we can reply."]
-      : f.email.trim() && !/^\S+@\S+\.\S+$/.test(f.email.trim()) ? ["email", "That email doesn't look right."]
+      : !f.email.trim() ? ["email", "Please add your email so we can reply."]
+      : !/^\S+@\S+\.\S+$/.test(f.email.trim()) ? ["email", "That email doesn't look right."]
       : null;
     $$("input, textarea", contactForm).forEach((el) => el.removeAttribute("aria-invalid"));
     if (problem) {
@@ -105,18 +108,13 @@ if (contactForm) {
       return;
     }
     err.hidden = true;
-    const msg = [
-      "Hi Pet Groomers Malta!",
-      "",
-      f.comment.trim(),
-      "",
-      `Name: ${f.name.trim()}`,
-      f.email.trim() ? `Email: ${f.email.trim()}` : null,
-      f.phone.trim() ? `Phone: ${f.phone.trim()}` : null,
-    ].filter((l) => l !== null).join("\n");
-    window.open(waLink(msg), "_blank", "noopener");
+    const btn = $("button[type=submit]", contactForm);
+    btn.disabled = true;
+    btn.textContent = "Sending…";
     track("Contact");
-    showToast("Opening WhatsApp…");
+    // Hand the message to Shopify (after the # so it never reaches a server log); it sends the email and returns to /contact/?sent=1
+    const data = { n: f.name.trim(), m: f.email.trim(), p: f.phone.trim(), b: f.comment.trim() };
+    location.href = `${CONFIG.contactUrl}#m=${encodeURIComponent(JSON.stringify(data))}`;
   });
 }
 
@@ -438,18 +436,7 @@ $$("[data-checkout]").forEach((b) =>
       location.href = `https://${CONFIG.shopifyDomain}/cart/${lines}` + (d ? `?discount=${encodeURIComponent(d.code)}` : "");
       return;
     }
-    // Fallback until Shopify is connected: order via WhatsApp
-    const msg = [
-      "Hi Pet Groomers Malta! I'd like to order:",
-      ...items.map(([k, q]) => `• ${q} × Steam Brush, ${packOf(k).name}, ${colourOf(k).name} (${euro(packOf(k).price * q)})`),
-      d ? `Discount code: ${d.code} (−${d.percent}%)` : null,
-      `Total: ${euro(total)} (free delivery)`,
-      "",
-      "Name:",
-      "Address:",
-      "Payment: card / PayPal",
-    ].filter((l) => l !== null).join("\n");
-    window.open(waLink(msg), "_blank", "noopener");
+    showToast("Checkout isn't available right now. Please try again in a few minutes.");
   })
 );
 

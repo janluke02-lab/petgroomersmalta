@@ -761,3 +761,7 @@ h1, h2, h3 { letter-spacing: -.02em; }
   .hero-sub { margin-bottom: 18px; }
   .hero .cutoff { order: 1; margin: -4px 0 14px; }
 }
+.form-ok { margin: 0; padding: 14px 16px; border-radius: var(--r-sm); background: var(--tint); color: var(--navy); font-weight: 600; }
+/* Search phrase sits inside the h1, styled as the small line above the slogan */
+.hero h1 .hero-kicker { display: block; font-size: 1.06rem; line-height: 1.4; font-weight: 600; letter-spacing: 0; margin: 0 0 10px; }
+@media (max-width: 640px) { .hero h1 .hero-kicker { margin: 0 0 4px; } }
