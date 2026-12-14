@@ -10,8 +10,8 @@ const CONFIG = {
     3: { name: "3 brushes", sub: "Spares and gifts", price: 103.31, sku: "PG-STEAM-X3" },
   },
   colours: {
-    orange: { name: "Orange", image: "/assets/img/steam-brush-orange-cutout.webp" },
-    white:  { name: "White",  image: "/assets/img/steam-brush-white-cutout.webp" },
+    orange: { name: "Orange", image: "/assets/img/steam-brush-orange-cutout-160.webp" },
+    white:  { name: "White",  image: "/assets/img/steam-brush-white-cutout-160.webp" },
   },
 
   // Delivery promise shown on the site. Keep it true to how you actually deliver.
@@ -379,6 +379,7 @@ function openCart() {
   requestAnimationFrame(() => overlay.classList.add("show"));
   drawer.classList.add("open");
   drawer.setAttribute("aria-hidden", "false");
+  drawer.inert = false;
   document.body.style.overflow = "hidden";
   $("[data-close-cart]", drawer).focus();
 }
@@ -387,6 +388,7 @@ function closeCart() {
   overlay.classList.remove("show");
   drawer.classList.remove("open");
   drawer.setAttribute("aria-hidden", "true");
+  drawer.inert = true;
   document.body.style.overflow = "";
   setTimeout(() => (overlay.hidden = true), 300);
   if (lastFocus) lastFocus.focus();
@@ -452,7 +454,7 @@ if (track_ && thumbsWrap) {
     b.type = "button";
     b.className = "thumb" + (i === 0 ? " active" : "");
     b.setAttribute("aria-label", `Show image ${i + 1}: ${img.alt}`);
-    b.innerHTML = `<img src="${img.getAttribute("src")}" alt="" width="76" height="76" loading="lazy">`;
+    b.innerHTML = `<img src="${img.getAttribute("src").replace(".webp", "-160.webp")}" alt="" width="76" height="76" loading="lazy">`;
     b.addEventListener("click", () => go(i));
     thumbsWrap.appendChild(b);
     return b;
@@ -484,6 +486,7 @@ if (sticky && atc && "IntersectionObserver" in window) {
     const show = !entry.isIntersecting && entry.boundingClientRect.top < 0;
     sticky.classList.toggle("show", show);
     sticky.setAttribute("aria-hidden", String(!show));
+    sticky.inert = !show;
     $(".btn", sticky).tabIndex = show ? 0 : -1;
   }).observe(atc);
 }

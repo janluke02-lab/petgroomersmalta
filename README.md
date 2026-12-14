@@ -71,3 +71,10 @@ Then open http://localhost:8080 in your browser.
   - `CNAME` record for `www` pointing to `janluke02-lab.github.io`
 - After DNS works, tick "Enforce HTTPS" in Settings > Pages.
 - Media: `assets/img/steam-brush-in-hand|loose-hair|calm-dog` are stills from our own videos; `assets/video/steam-brush-in-action.mp4` is a muted 10-second clip.
+
+## SEO notes
+- When the offer text or end date changes, update it in assets/app.js AND in the HTML pages (the `data-offer-text` bar and the small script after `</header>`), so the page doesn't jump while loading.
+- Prices also live in the product page's JSON-LD. Keep them equal to assets/app.js.
+- After real content changes, update `<lastmod>` for that page in sitemap.xml.
+- Every gallery image needs a small `-160.webp` version (used for thumbnails).
+- Fonts are in assets/fonts (no Google Fonts request). 404.html is the "page not found" page.
