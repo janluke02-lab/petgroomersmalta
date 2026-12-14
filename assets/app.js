@@ -111,12 +111,24 @@ function askCookies() {
     ["_fbp", "_fbc"].forEach((c) => ["", `; domain=.${root}`].forEach((d) => (document.cookie = `${c}=; path=/; max-age=0${d}`)));
     if (before === "yes") location.reload(); // stops a Pixel that is already running
   }));
-  // Never cover the main "Shop now" button: wait for the first scroll instead
-  const buy = $(".hero .btn-primary");
-  if (buy && window.scrollY < 10 && buy.getBoundingClientRect().bottom > el.getBoundingClientRect().top) {
-    el.hidden = true;
-    window.addEventListener("scroll", () => (el.hidden = false), { once: true, passive: true });
-  }
+  // Never cover a buy button: sit above the sticky buy bar, and step aside while a button is underneath
+  const bar = $("[data-sticky-buy]");
+  const buttons = $$("main .btn-primary, main .atc-row");
+  const firstAsk = !consent(); // opened from "Cookie settings" it always stays visible
+  const place = () => {
+    if (!el.isConnected) return;
+    const barHeight = bar && bar.classList.contains("show") ? bar.offsetHeight : 0;
+    el.style.bottom = barHeight ? `${barHeight + 10}px` : "";
+    const box = el.getBoundingClientRect();
+    const covers = buttons.some((b) => {
+      const r = b.getBoundingClientRect();
+      return r.width && r.bottom > box.top - 8 && r.top < box.bottom + 8 && r.right > box.left && r.left < box.right;
+    });
+    el.classList.toggle("aside", firstAsk && covers && !el.contains(document.activeElement));
+  };
+  place();
+  ["scroll", "resize", "load"].forEach((e) => window.addEventListener(e, place, { passive: true }));
+  if (bar) new MutationObserver(place).observe(bar, { attributes: true, attributeFilter: ["class"] });
 }
 if (consent() === "yes") loadPixel();
 else if (!consent()) askCookies();
@@ -536,7 +548,7 @@ $$("[data-checkout]").forEach((b) => {
 
 renderCart();
 
-// ---------- Gallery (manual only, never auto-rotates) ----------
+// ---------- Gallery (changes by itself, waits while someone is using it) ----------
 const track_ = $("#gallery-track");
 const thumbsWrap = $("[data-thumbs]");
 if (track_ && thumbsWrap) {
@@ -547,26 +559,67 @@ if (track_ && thumbsWrap) {
     b.className = "thumb" + (i === 0 ? " active" : "");
     b.setAttribute("aria-label", `Show image ${i + 1}: ${img.alt}`);
     b.innerHTML = `<img src="${img.getAttribute("src").replace(".webp", "-160.webp")}" alt="" width="76" height="76" loading="lazy">`;
-    b.addEventListener("click", () => go(i));
+    b.addEventListener("click", () => { rest(); go(i); });
     thumbsWrap.appendChild(b);
     return b;
   });
+  const gallery = track_.closest(".gallery");
+  const counter = $("[data-gallery-count]");
   let current = 0;
-  const go = (i) => {
-    current = (i + slides.length) % slides.length;
-    track_.scrollTo({ left: track_.clientWidth * current, behavior: "smooth" });
-  };
-  showSlide = (colour) => { const i = slides.findIndex((s) => s.dataset.colour === colour); if (i >= 0) go(i); };
-  $$("[data-gal]").forEach((b) => b.addEventListener("click", () => go(current + Number(b.dataset.gal))));
-  track_.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowRight") go(current + 1);
-    if (e.key === "ArrowLeft") go(current - 1);
-  });
-  track_.addEventListener("scroll", () => {
-    const i = Math.round(track_.scrollLeft / track_.clientWidth);
-    if (i !== current) current = i;
+  let target = null; // the photo we are sliding to, or null when the visitor is swiping
+  let settle;
+  const posOf = (i) => Math.min(slides[i].offsetLeft - slides[0].offsetLeft, track_.scrollWidth - track_.clientWidth);
+  const nearest = () => slides.reduce((best, _, i) =>
+    Math.abs(posOf(i) - track_.scrollLeft) < Math.abs(posOf(best) - track_.scrollLeft) ? i : best, 0);
+  const mark = (i) => {
+    current = i;
     thumbs.forEach((t, j) => t.classList.toggle("active", j === i));
+    if (counter) counter.textContent = `${i + 1} / ${slides.length}`;
+  };
+  // If a slide gets interrupted, jump to the right photo so picture and counter always match
+  const settled = () => {
+    if (target !== null && Math.abs(track_.scrollLeft - posOf(target)) > 2) track_.scrollTo({ left: posOf(target), behavior: "instant" });
+    target = null;
+    mark(nearest());
+  };
+  const go = (i) => {
+    target = (i + slides.length) % slides.length;
+    slides[target].loading = "eager";
+    slides[(target + 1) % slides.length].loading = "eager"; // have the following photo ready
+    mark(target);
+    track_.scrollTo({ left: posOf(target), behavior: "smooth" });
+    clearTimeout(settle);
+    settle = setTimeout(settled, 600);
+  };
+  track_.addEventListener("scroll", () => {
+    if (target === null) mark(nearest());
+    clearTimeout(settle);
+    settle = setTimeout(settled, 200);
   }, { passive: true });
+  window.addEventListener("resize", () => track_.scrollTo({ left: posOf(current), behavior: "instant" }));
+
+  // Next photo every 3.5 seconds. After a swipe or tap it waits 8 seconds; picking a colour stops it.
+  let visible = true;
+  let nextAt = Date.now() + 3500;
+  const rest = () => (nextAt = Date.now() + 8000);
+  const canHover = matchMedia("(hover: hover)");
+  const timer = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : setInterval(() => {
+    if (!visible || document.hidden || (canHover.matches && gallery.matches(":hover")) || $(":focus-visible", gallery)) nextAt = Math.max(nextAt, Date.now() + 1500);
+    if (Date.now() < nextAt) return;
+    nextAt = Date.now() + 3500;
+    go(current + 1);
+  }, 250);
+  ["touchstart", "touchmove", "touchend", "wheel"].forEach((e) => track_.addEventListener(e, () => { target = null; rest(); }, { passive: true }));
+  if ("IntersectionObserver" in window) new IntersectionObserver(([e]) => (visible = e.isIntersecting), { threshold: .3 }).observe(track_);
+
+  showSlide = (colour) => { const i = slides.findIndex((s) => s.dataset.colour === colour); if (i >= 0) { clearInterval(timer); go(i); } };
+  $$("[data-gal]").forEach((b) => b.addEventListener("click", () => { rest(); go(current + Number(b.dataset.gal)); }));
+  track_.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    rest();
+    go(current + (e.key === "ArrowRight" ? 1 : -1));
+  });
   if (colourFromLink) showSlide(selectedColour());
 }
 
