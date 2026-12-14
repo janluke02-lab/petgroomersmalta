@@ -31,6 +31,10 @@ const CONFIG = {
   // Real stock only. Set to the number of brushes you actually have left, or null to hide.
   stockLeft: null,
 
+  // Meta Pixel (Events Manager). Loads only on the real site, and only after the visitor accepts cookies.
+  // InitiateCheckout and Purchase come from Shopify's Facebook & Instagram app, using the same Pixel.
+  pixelId: "1292545173268509",
+
   // Shopify checkout. Fill in once the product exists in Shopify:
   //   shopifyDomain: your-store.myshopify.com
   //   variantIds: from Shopify admin > Products > variant URL (the number at the end), one per pack and colour
@@ -51,7 +55,9 @@ const CONFIG = {
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const euro = (n) => "€" + n.toFixed(2);
-const track = (event, data) => { if (window.fbq) window.fbq("track", event, data); };
+// Events wait here until the visitor accepts cookies, and are never sent if they don't
+const waiting = [];
+const track = (event, data) => { if (window.fbq) window.fbq("track", event, data); else waiting.push([event, data]); };
 
 // ---------- Storage (fails safely in private mode) ----------
 const store = {
@@ -72,6 +78,49 @@ const ls = {
 const W = CONFIG.welcome;
 const welcomeLive = () => Boolean(W.code) && new Date() < new Date(W.endsAt);
 const activeDiscount = () => (welcomeLive() ? W : null);
+
+// ---------- Cookie choice and Meta Pixel ----------
+const consent = () => ls.get("pg_cookies"); // "yes", "no" or null (not asked yet)
+function loadPixel() {
+  if (!CONFIG.pixelId || window.fbq || !/(^|\.)petgroomersmalta\.com$/.test(location.hostname)) return;
+  const f = (window.fbq = window._fbq = function () { f.callMethod ? f.callMethod.apply(f, arguments) : f.queue.push(arguments); });
+  f.push = f; f.loaded = true; f.version = "2.0"; f.queue = [];
+  const js = document.createElement("script");
+  js.async = true;
+  js.src = "https://connect.facebook.net/en_US/fbevents.js";
+  document.head.appendChild(js);
+  fbq("set", "autoConfig", false, CONFIG.pixelId); // only send the events listed in this file
+  fbq("init", CONFIG.pixelId);
+  fbq("track", "PageView");
+  waiting.splice(0).forEach(([event, data]) => fbq("track", event, data));
+}
+function askCookies() {
+  if ($(".cookies")) return;
+  const el = document.createElement("section");
+  el.className = "cookies";
+  el.setAttribute("aria-label", "Cookies");
+  el.innerHTML = `<p><strong>🍪 Can we use cookies?</strong> They show us which of our Meta ads work. <a href="/policies/#cookies">More info</a></p>
+    <div><button type="button" class="btn" data-cookies="no">No thanks</button><button type="button" class="btn" data-cookies="yes">Accept</button></div>`;
+  document.body.appendChild(el);
+  $$("[data-cookies]", el).forEach((b) => b.addEventListener("click", () => {
+    const before = consent();
+    ls.set("pg_cookies", b.dataset.cookies);
+    el.remove();
+    if (b.dataset.cookies === "yes") return loadPixel();
+    const root = location.hostname.replace(/^www\./, "");
+    ["_fbp", "_fbc"].forEach((c) => ["", `; domain=.${root}`].forEach((d) => (document.cookie = `${c}=; path=/; max-age=0${d}`)));
+    if (before === "yes") location.reload(); // stops a Pixel that is already running
+  }));
+  // Never cover the main "Shop now" button: wait for the first scroll instead
+  const buy = $(".hero .btn-primary");
+  if (buy && window.scrollY < 10 && buy.getBoundingClientRect().bottom > el.getBoundingClientRect().top) {
+    el.hidden = true;
+    window.addEventListener("scroll", () => (el.hidden = false), { once: true, passive: true });
+  }
+}
+if (consent() === "yes") loadPixel();
+else if (!consent()) askCookies();
+$$("[data-cookie-settings]").forEach((b) => b.addEventListener("click", askCookies));
 
 // ---------- Year ----------
 $$("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
@@ -265,7 +314,7 @@ if (packInputs.length) {
     })
   );
   updatePack();
-  track("ViewContent", { content_ids: [CONFIG.packs[selectedPack()].sku], currency: "EUR", value: priceNow(selectedPack()) });
+  track("ViewContent", { content_type: "product", content_ids: [CONFIG.packs[selectedPack()].sku], currency: "EUR", value: priceNow(selectedPack()) });
 }
 
 // ---------- Quantity stepper ----------
@@ -417,30 +466,66 @@ $$("[data-add-to-cart]").forEach((b) =>
     const btn = $(".cart-btn");
     if (btn) { btn.classList.remove("bump"); void btn.offsetWidth; btn.classList.add("bump"); }
     showToast(`Added ${CONFIG.packs[pack].name} to your cart`);
-    track("AddToCart", { content_ids: [CONFIG.packs[pack].sku], currency: "EUR", value: Number((priceNow(pack) * q).toFixed(2)) });
+    track("AddToCart", { content_type: "product", content_ids: [CONFIG.packs[pack].sku], currency: "EUR", value: Number((priceNow(pack) * q).toFixed(2)) });
     openCart();
   })
 );
 
 // ---------- Checkout ----------
-$$("[data-checkout]").forEach((b) =>
-  b.addEventListener("click", () => {
+// Shopify can't see the cookie choice made on this site, so we attach it when creating the checkout.
+// Returns null if that fails; the plain cart link below always works.
+async function checkoutWithConsent(items, code) {
+  const yes = consent() === "yes";
+  const query = `mutation ($input: CartInput!, $consent: VisitorConsent!) @inContext(country: MT, visitorConsent: $consent) {
+    cartCreate(input: $input) { cart { checkoutUrl discountCodes { applicable } } } }`;
+  const variables = {
+    input: {
+      lines: items.map(([k, q]) => ({ merchandiseId: `gid://shopify/ProductVariant/${CONFIG.variantIds[k]}`, quantity: q })),
+      discountCodes: code ? [code] : [],
+    },
+    consent: { marketing: yes, analytics: yes, preferences: yes },
+  };
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 3000);
+  try {
+    const res = await fetch(`https://${CONFIG.shopifyDomain}/api/2026-07/graphql.json`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query, variables }),
+      signal: stop.signal,
+    });
+    const made = (await res.json()).data.cartCreate.cart;
+    if (code && !made.discountCodes.some((d) => d.applicable)) return null;
+    const url = new URL(made.checkoutUrl);
+    // Carry the ad click over to Shopify's domain so Meta can match the sale to the ad
+    const click = yes && (document.cookie.match(/(?:^|; )_fbc=fb\.\d\.\d+\.([^;]+)/) || [])[1];
+    if (click) url.searchParams.set("fbclid", click);
+    return url.href;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+$$("[data-checkout]").forEach((b) => {
+  const label = b.textContent;
+  window.addEventListener("pageshow", () => { b.disabled = false; b.textContent = label; });
+  b.addEventListener("click", async () => {
     const items = Object.entries(cart);
     if (!items.length) return;
-    const d = activeDiscount();
-    const total = Number((cartTotal() - discountOff(cartTotal(), d)).toFixed(2));
-    track("InitiateCheckout", { currency: "EUR", value: total, num_items: cartCount() });
-
-    const ready = CONFIG.shopifyLive && CONFIG.shopifyDomain && items.every(([k]) => CONFIG.variantIds[k]);
-    if (ready) {
-      // Shopify cart permalink: hands the cart to Shopify's secure checkout
-      const lines = items.map(([k, q]) => `${CONFIG.variantIds[k]}:${q}`).join(",");
-      location.href = `https://${CONFIG.shopifyDomain}/cart/${lines}` + (d ? `?discount=${encodeURIComponent(d.code)}` : "");
+    if (!(CONFIG.shopifyLive && CONFIG.shopifyDomain && items.every(([k]) => CONFIG.variantIds[k]))) {
+      showToast("Checkout isn't available right now. Please try again in a few minutes.");
       return;
     }
-    showToast("Checkout isn't available right now. Please try again in a few minutes.");
-  })
-);
+    b.disabled = true;
+    b.textContent = "Opening checkout…";
+    const code = activeDiscount()?.code;
+    const lines = items.map(([k, q]) => `${CONFIG.variantIds[k]}:${q}`).join(",");
+    const link = `https://${CONFIG.shopifyDomain}/cart/${lines}` + (code ? `?discount=${encodeURIComponent(code)}` : "");
+    location.href = (consent() && (await checkoutWithConsent(items, code))) || link;
+  });
+});
 
 renderCart();
 

@@ -30,7 +30,7 @@ Then open http://localhost:8080 in your browser.
 4. Prices in assets/app.js are provisional. If you change them, also change them in the structured data at the top of products/steam-brush/index.html, in `offer.text`, and the "from" fallbacks.
 5. Dates: `offer` and `welcome` end 31 Dec 2026, and the countdowns count down to that. After it ends, the normal prices apply automatically. Christmas last order date: `christmas.lastOrder` (18 Dec, to fit 1-3 working days).
 6. Shopify (store v40rkt-qb.myshopify.com) is set up: product "3-in-1 Steam Brush" (6 variants, IDs in assets/app.js), free Malta delivery, discount GROOM40 (40%, once per customer, ends 31 Dec 2026). The website's Checkout button needs `shopifyLive: true` in assets/app.js, but only after the store has a plan, a payment method (card + Cash on Delivery) and its password turned off.
-7. Meta Pixel: paste your Pixel snippet into the <head> of every page, add a cookie consent banner, and add a line about it to the Privacy section.
+7. Meta Pixel: `pixelId` in assets/app.js. It loads only on petgroomersmalta.com and only after the visitor accepts cookies. The cookie choice is passed to Shopify when the checkout is created. Purchases are reported by the Facebook & Instagram app in Shopify, which must use the same Pixel.
 8. Footer and Terms: add the registered business name, address and VAT number once registered.
 9. Reviews: only add real customer reviews.
 
