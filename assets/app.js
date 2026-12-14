@@ -33,7 +33,7 @@ const CONFIG = {
 
   // Meta Pixel (Events Manager). Loads only on the real site, and only after the visitor accepts cookies.
   // InitiateCheckout and Purchase come from Shopify's Facebook & Instagram app, using the same Pixel.
-  pixelId: "1292545173268509",
+  pixelId: "1684864096755155",
 
   // Shopify checkout. Fill in once the product exists in Shopify:
   //   shopifyDomain: your-store.myshopify.com
