@@ -747,3 +747,17 @@ h1, h2, h3 { letter-spacing: -.02em; }
 @media (max-width: 420px) { .cb-digits span { min-width: 48px; } .cb-digits b { font-size: 1.6rem; } }
 
 @media (max-width: 860px) { .action-video { max-width: 270px; } }
+
+/* Mobile hero: the photo takes whatever height is left, so "Shop now" is visible without scrolling */
+@media (max-width: 640px) {
+  .hero-grid { display: block; }
+  .hero-media img { width: 100%; max-width: none; max-height: none; height: clamp(130px, calc(100vh - 400px), 100vw); height: clamp(130px, calc(100svh - 400px), 100vw); object-fit: cover; object-position: 50% 48%; }
+  .hero-badge { display: none; }
+  .hero-copy { display: flex; flex-direction: column; padding: 16px 16px 32px; }
+  .hero-copy > * { order: 2; }
+  .hero-kicker { order: 0; margin: 0 0 4px; }
+  .hero h1 { order: 0; font-size: clamp(2.4rem, 11.5vw, 3.1rem); margin-bottom: 14px; }
+  .hero-actions { order: 1; margin-bottom: 18px; }
+  .hero-sub { margin-bottom: 18px; }
+  .hero .cutoff { order: 1; margin: -4px 0 14px; }
+}
