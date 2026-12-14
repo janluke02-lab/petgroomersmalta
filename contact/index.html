@@ -25,7 +25,7 @@
 
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/inter.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/poppins-700.woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/styles.css?v=20261214j">
+  <link rel="stylesheet" href="/assets/styles.css?v=20261214k">
 
   <script type="application/ld+json">
 {
@@ -53,12 +53,12 @@
   </script>
 
   <script>document.documentElement.classList.add("js")</script>
-  <script src="/assets/app.js?v=20261214j" defer></script>
+  <script src="/assets/app.js?v=20261214k" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <div class="offer-bar" data-offer data-open-scratch role="button" tabindex="0" hidden><strong data-offer-text>🐾 Launch offer: 40% OFF, 1 brush just €26.99</strong><span class="offer-ends">Ends in <span data-offer-countdown>31 Dec</span></span></div>
+  <a class="offer-bar" href="/products/steam-brush/" data-offer hidden><strong data-offer-text>🐾 Launch offer: 40% OFF, 1 brush just €26.99</strong><span class="offer-ends">Ends in <span data-offer-countdown>31 Dec</span></span></a>
   <div class="announce">
     <span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg> Free delivery in Malta</span>
     <span class="hide-sm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg> Secure card payment</span>
@@ -168,27 +168,10 @@
       <div class="cart-line discount" data-cart-discount hidden><span>Launch discount <code data-cart-code></code></span><span data-cart-discount-amt></span></div>
       <div class="cart-line muted"><span>Delivery</span><span>Free</span></div>
       <div class="cart-line total"><span>Total</span><strong data-cart-total>€0.00</strong></div>
-      <button type="button" class="link-btn cart-claim" data-open-scratch hidden>🐾 Got a launch discount? Brush the fur away to reveal it</button>
       <button type="button" class="btn btn-primary btn-block" data-checkout>Checkout</button>
       <p class="pay-note">Card or PayPal · Secure checkout</p>
     </div>
   </aside>
-  <div class="scratch" data-scratch hidden>
-    <div class="scratch-card" role="dialog" aria-modal="true" aria-labelledby="scratch-title">
-      <button type="button" class="icon-btn scratch-close" data-scratch-close aria-label="Close">✕</button>
-      <svg class="scratch-paw" viewBox="0 0 64 64" aria-hidden="true"><g fill="#f47a1f"><ellipse cx="14" cy="28" rx="7" ry="9"/><ellipse cx="26" cy="15" rx="7" ry="9.5"/><ellipse cx="40" cy="15" rx="7" ry="9.5"/><ellipse cx="52" cy="28" rx="7" ry="9"/><path d="M33 29c-9 0-18 10-18 19 0 6 5 9 10 8 3-.6 5-2 8-2s5 1.4 8 2c5 1 10-2 10-8 0-9-9-19-18-19z"/></g></svg>
-      <p class="eyebrow">Launch offer</p>
-      <h2 id="scratch-title">Brush the fur away!</h2>
-      <p class="scratch-sub">Rub the fur with your finger or mouse to reveal your discount.</p>
-      <div class="scratch-area" data-scratch-area>
-        <div class="scratch-prize"><strong><span data-scratch-percent>40</span>% OFF</strong><span>your first order</span><code data-scratch-code>GROOM40</code></div>
-        <canvas data-scratch-canvas aria-hidden="true"></canvas>
-      </div>
-      <button type="button" class="btn btn-primary btn-lg btn-block" data-scratch-apply hidden>Apply my discount</button>
-      <button type="button" class="link-btn" data-scratch-reveal>Reveal without brushing</button>
-      <p class="small center" data-scratch-ends></p>
-    </div>
-  </div>
   <div class="toast" data-toast role="status" aria-live="polite"></div>
 </body>
 </html>

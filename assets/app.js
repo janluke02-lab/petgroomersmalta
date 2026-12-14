@@ -21,9 +21,9 @@ const CONFIG = {
   // e.g. offer: { text: "Christmas: Buy 2, get 1 FREE", endsAt: "2026-12-24T23:59:00+01:00" },
   offer: { text: "🐾 Launch offer: 40% OFF, 1 brush just €26.99", endsAt: "2026-12-31T23:59:00+01:00" },
 
-  // "Brush away the fur" launch discount. Create the same code in Shopify (Discounts) before going live.
-  // It is only offered and applied until endsAt. Set code to "" to switch the scratch card off.
-  welcome: { code: "GROOM40", percent: 40, endsAt: "2026-12-31T23:59:00+01:00", delaySeconds: 10 },
+  // Launch discount, applied automatically to every price and at Shopify checkout until endsAt.
+  // The same code must exist in Shopify (Discounts). Set code to "" to switch it off.
+  welcome: { code: "GROOM40", percent: 40, endsAt: "2026-12-31T23:59:00+01:00" },
 
   // Christmas deadline line on the product page, shown from showFrom until lastOrder.
   christmas: { showFrom: "2026-11-15T00:00:00+01:00", lastOrder: "2026-12-18T18:00:00+01:00" },
@@ -71,7 +71,7 @@ const ls = {
 };
 const W = CONFIG.welcome;
 const welcomeLive = () => Boolean(W.code) && new Date() < new Date(W.endsAt);
-const activeDiscount = () => (welcomeLive() && ls.get("pg_code") === W.code ? W : null);
+const activeDiscount = () => (welcomeLive() ? W : null);
 
 // ---------- Year ----------
 $$("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
@@ -176,19 +176,20 @@ if (header) {
 const packInputs = $$('input[name="pack"]');
 const qtyInput = $("#qty");
 const colourInputs = $$('input[name="colour"]');
-const selectedPack = () => (packInputs.find((i) => i.checked) || { value: "2" }).value;
+const selectedPack = () => (packInputs.find((i) => i.checked) || { value: "1" }).value;
 const selectedColour = () => (colourInputs.find((i) => i.checked) || { value: "orange" }).value;
 const colourFromLink = new URLSearchParams(location.search).get("colour");
 let showSlide = () => {};
 
-// Prices: with a claimed launch code, show the real discounted price and strike the normal price
-const discountOff = (price, d) => (d ? Math.round(price * d.percent) / 100 : 0);
+// Prices: while the launch offer runs, show the real discounted price and strike the normal price.
+// Shopify rounds the discount down to the cent, so we do too.
+const discountOff = (price, d) => (d ? Math.floor(Math.round(price * 100) * d.percent / 100 + 1e-6) / 100 : 0);
+const priceNow = (key) => CONFIG.packs[key].price - discountOff(CONFIG.packs[key].price, activeDiscount());
 function renderPrices() {
   const d = activeDiscount();
-  // "From" price: the launch price while anyone can still claim the code, then the normal price
   $$("[data-from-price]").forEach((el) => {
     const p = CONFIG.packs[1].price;
-    el.textContent = euro(p - discountOff(p, welcomeLive() ? W : null));
+    el.textContent = euro(p - discountOff(p, d));
   });
   $$("[data-pack-price]").forEach((el) => {
     const p = CONFIG.packs[el.dataset.packPrice];
@@ -203,7 +204,7 @@ function renderPrices() {
   });
 }
 
-// Price per brush (after any claimed launch discount)
+// Price per brush (after the launch discount)
 const perBrush = (key) => {
   const price = CONFIG.packs[key].price;
   return (price - discountOff(price, activeDiscount())) / Number(key);
@@ -227,7 +228,7 @@ function updatePack() {
   $$("[data-price-display]").forEach((el) => (el.textContent = euro(now)));
   $$("[data-price-note]").forEach((el) => {
     el.textContent = d
-      ? `${d.percent}% OFF with ${d.code}`
+      ? `${d.percent}% OFF`
       : brushes > 1 ? `Save ${euro(save)} (${Math.round((save / (p.price + save)) * 100)}%) vs buying separately` : "Free delivery";
   });
   $$("[data-price-was]").forEach((el) => {
@@ -264,7 +265,7 @@ if (packInputs.length) {
     })
   );
   updatePack();
-  track("ViewContent", { content_ids: [CONFIG.packs[selectedPack()].sku], currency: "EUR", value: CONFIG.packs[selectedPack()].price });
+  track("ViewContent", { content_ids: [CONFIG.packs[selectedPack()].sku], currency: "EUR", value: priceNow(selectedPack()) });
 }
 
 // ---------- Quantity stepper ----------
@@ -334,7 +335,7 @@ function renderCart() {
   $("[data-cart-free]", drawer).hidden = empty;
   const sub = cartTotal();
   const d = activeDiscount();
-  const off = d ? Math.round(sub * d.percent) / 100 : 0;
+  const off = discountOff(sub, d);
   $("[data-cart-subtotal]", drawer).textContent = euro(sub);
   $("[data-cart-discount]", drawer).hidden = !off;
   if (off) {
@@ -342,7 +343,6 @@ function renderCart() {
     $("[data-cart-discount-amt]", drawer).textContent = "−" + euro(off);
   }
   $("[data-cart-total]", drawer).textContent = euro(sub - off);
-  $$("[data-open-scratch].cart-claim", drawer).forEach((b) => (b.hidden = empty || !welcomeLive() || Boolean(d)));
 
   // Nudge a single pack up to the next pack size, same colour
   const up = $("[data-cart-upsell]", drawer);
@@ -417,7 +417,7 @@ $$("[data-add-to-cart]").forEach((b) =>
     const btn = $(".cart-btn");
     if (btn) { btn.classList.remove("bump"); void btn.offsetWidth; btn.classList.add("bump"); }
     showToast(`Added ${CONFIG.packs[pack].name} to your cart`);
-    track("AddToCart", { content_ids: [CONFIG.packs[pack].sku], currency: "EUR", value: CONFIG.packs[pack].price * q });
+    track("AddToCart", { content_ids: [CONFIG.packs[pack].sku], currency: "EUR", value: Number((priceNow(pack) * q).toFixed(2)) });
     openCart();
   })
 );
@@ -428,7 +428,7 @@ $$("[data-checkout]").forEach((b) =>
     const items = Object.entries(cart);
     if (!items.length) return;
     const d = activeDiscount();
-    const total = cartTotal() - (d ? Math.round(cartTotal() * d.percent) / 100 : 0);
+    const total = Number((cartTotal() - discountOff(cartTotal(), d)).toFixed(2));
     track("InitiateCheckout", { currency: "EUR", value: total, num_items: cartCount() });
 
     const ready = CONFIG.shopifyLive && CONFIG.shopifyDomain && items.every(([k]) => CONFIG.variantIds[k]);
@@ -514,121 +514,23 @@ if ("IntersectionObserver" in window) {
   el.hidden = false;
 })();
 
-// ---------- "Brush away the fur" launch discount ----------
-const scratch = $("[data-scratch]");
-function updateCodeHint() {
+// ---------- Launch discount note under the price ----------
+$$("[data-code-hint]").forEach((el) => {
   const d = activeDiscount();
-  $$("[data-code-hint]").forEach((el) => {
-    el.hidden = !welcomeLive();
-    el.innerHTML = d
-      ? `🎉 <strong>${d.code}</strong> applied: ${d.percent}% off at checkout`
-      : `🐾 Launch offer: <button type="button" class="link-btn" data-open-scratch>brush away the fur to unlock ${W.percent}% off</button> (1 brush just ${euro(CONFIG.packs[1].price - discountOff(CONFIG.packs[1].price, W))})`;
-    $$("[data-open-scratch]", el).forEach((b) => b.addEventListener("click", openScratch));
-  });
-}
-function openScratch() {
-  if (!scratch || !welcomeLive() || !scratch.hidden) return;
-  lastFocus = document.activeElement;
-  scratch.hidden = false;
-  document.body.style.overflow = "hidden";
-  requestAnimationFrame(() => { scratch.classList.add("show"); paintFur(); });
-  $("[data-scratch-close]", scratch).focus();
-}
-function closeScratch() {
-  if (!scratch || scratch.hidden) return;
-  ls.set("pg_scratch_closed", String(Date.now()));
-  scratch.classList.remove("show");
-  document.body.style.overflow = "";
-  setTimeout(() => (scratch.hidden = true), 250);
-  if (lastFocus) lastFocus.focus();
-}
-function revealPrize() {
-  const cv = $("[data-scratch-canvas]", scratch);
-  cv.classList.add("gone");
-  $("[data-scratch-apply]", scratch).hidden = false;
-  $("[data-scratch-reveal]", scratch).hidden = true;
-}
-function paintFur() {
-  const area = $("[data-scratch-area]", scratch);
-  const cv = $("[data-scratch-canvas]", scratch);
-  if (cv.dataset.painted) return;
-  cv.dataset.painted = "1";
-  const r = area.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-  cv.width = r.width * dpr; cv.height = r.height * dpr;
-  const ctx = cv.getContext("2d");
-  ctx.scale(dpr, dpr);
-  ctx.fillStyle = "#c98a4b";
-  ctx.fillRect(0, 0, r.width, r.height);
-  ctx.lineCap = "round";
-  for (let i = 0; i < 900; i++) {
-    const x = Math.random() * r.width, y = Math.random() * r.height, a = 1.1 + Math.random() * .9, len = 12 + Math.random() * 18;
-    ctx.strokeStyle = ["#b87638", "#dca566", "#a9682e", "#e8bb82"][i % 4];
-    ctx.lineWidth = 1.5 + Math.random() * 2;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); ctx.stroke();
-  }
-  ctx.font = "700 19px Poppins, sans-serif";
-  ctx.textAlign = "center";
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = "#5a3413";
-  ctx.strokeText("Brush the fur away here", r.width / 2, r.height / 2 + 7);
-  ctx.fillStyle = "#fff";
-  ctx.fillText("Brush the fur away here", r.width / 2, r.height / 2 + 7);
-  ctx.globalCompositeOperation = "destination-out";
-  let down = false, moves = 0;
-  const pos = (e) => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-  const rub = (e) => {
-    if (!down) return;
-    const [x, y] = pos(e);
-    ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI * 2); ctx.fill();
-    if (++moves % 8 === 0) {
-      const px = ctx.getImageData(0, 0, cv.width, cv.height).data;
-      let clear = 0, n = 0;
-      for (let i = 3; i < px.length; i += 64) { n++; if (px[i] === 0) clear++; }
-      if (clear / n > 0.45) revealPrize();
-    }
-  };
-  cv.addEventListener("pointerdown", (e) => { down = true; cv.setPointerCapture(e.pointerId); rub(e); });
-  cv.addEventListener("pointermove", rub);
-  cv.addEventListener("pointerup", () => (down = false));
-}
-if (scratch) {
-  $("[data-scratch-percent]", scratch).textContent = W.percent;
-  $("[data-scratch-code]", scratch).textContent = W.code;
-  $("[data-scratch-apply]", scratch).textContent = `Apply ${W.percent}% off to my order`;
-  $("[data-scratch-ends]", scratch).textContent = W.endsAt
-    ? `Launch offer ends ${new Date(W.endsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/Malta" })}. One use per customer.`
-    : "";
-  $("[data-scratch-close]", scratch).addEventListener("click", closeScratch);
-  $("[data-scratch-reveal]", scratch).addEventListener("click", revealPrize);
-  scratch.addEventListener("click", (e) => { if (e.target === scratch) closeScratch(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeScratch(); });
-  $("[data-scratch-apply]", scratch).addEventListener("click", () => {
-    ls.set("pg_code", W.code);
-    closeScratch();
-    ls.set("pg_scratch_closed", String(Date.now()));
-    showToast(`${W.percent}% off applied: ${W.code}`);
-    track("Lead");
-    renderCart();
-    renderPrices();
-    renderPerBrush();
-    if (packInputs.length) updatePack();
-    updateCodeHint();
-  });
-  $$("[data-open-scratch]").forEach((b) => {
-    b.addEventListener("click", openScratch);
-    b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openScratch(); } });
-  });
-  // Show after a short delay, or when the mouse heads for the tabs/address bar.
-  // Once closed, it rests for 24 hours. Add ?scratch=1 to any URL to force it open (for testing).
-  const closedAt = Number(ls.get("pg_scratch_closed")) || 0;
-  const forced = new URLSearchParams(location.search).has("scratch");
-  if (forced) setTimeout(openScratch, 300);
-  else if (welcomeLive() && !ls.get("pg_code") && Date.now() - closedAt > 864e5) {
-    const t = setTimeout(openScratch, W.delaySeconds * 1000);
-    document.addEventListener("mouseout", function exit(e) {
-      if (!e.relatedTarget && e.clientY <= 0) { clearTimeout(t); document.removeEventListener("mouseout", exit); openScratch(); }
+  el.hidden = !d;
+  if (d) el.innerHTML = `<strong>Launch offer:</strong> ${d.percent}% off is applied for you at checkout. One use per customer.`;
+});
+
+// ---------- Structured data: back to the normal prices once the offer ends ----------
+if (!welcomeLive()) {
+  const ld = $('script[type="application/ld+json"]');
+  if (ld && ld.textContent.includes('"Product"')) {
+    const data = JSON.parse(ld.textContent);
+    const product = data["@graph"].find((n) => n["@type"] === "Product");
+    product.offers.forEach((o, i) => {
+      o.price = CONFIG.packs[i + 1].price.toFixed(2);
+      delete o.priceValidUntil;
     });
+    ld.textContent = JSON.stringify(data);
   }
 }
-updateCodeHint();
-renderCart();

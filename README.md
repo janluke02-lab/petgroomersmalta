@@ -57,7 +57,7 @@ Then open http://localhost:8080 in your browser.
 
 ## Urgency (assets/app.js CONFIG)
 - `delivery.time`: the delivery promise shown everywhere ("1-3 working days"). Delivery is free. If this changes, also update the wording in the HTML pages and the shipping times in the product structured data.
-- `welcome`: "Brush the fur away" popup (10 s after landing or on exit intent, rests 24 hours after closing) that reveals a code and applies it to the cart, Shopify checkout (`?discount=CODE`). Offered only until `endsAt`. Add `?scratch=1` to any URL to test it.
+- `welcome`: the launch discount. Applied automatically to all prices and to the Shopify checkout link (`?discount=CODE`) until `endsAt`, then normal prices return by themselves.
 - `christmas`: last order date for Christmas delivery, shown on the product page from `showFrom`.
 - `offer`: text + real end date shows the top bar with a countdown. Leave text empty to hide.
 - `stockLeft`: real number of brushes left shows "Only N brushes left in this batch". `null` hides it.
@@ -74,7 +74,7 @@ Then open http://localhost:8080 in your browser.
 
 ## SEO notes
 - When the offer text or end date changes, update it in assets/app.js AND in the HTML pages (the `data-offer-text` bar and the small script after `</header>`), so the page doesn't jump while loading.
-- Prices also live in the product page's JSON-LD. Keep them equal to assets/app.js.
+- Prices are also written in the HTML of index.html and products/steam-brush/ (with the 40% off) and in the product page's JSON-LD. Keep them in step with assets/app.js, and put the normal prices in when the offer ends on 31 Dec 2026.
 - After real content changes, update `<lastmod>` for that page in sitemap.xml.
 - Every gallery image needs a small `-160.webp` version (used for thumbnails).
 - Fonts are in assets/fonts (no Google Fonts request). 404.html is the "page not found" page.
