@@ -7,8 +7,8 @@ const CONFIG = {
   // Packs. Prices must match the structured data in products/steam-brush/index.html.
   packs: {
     1: { name: "1 brush",   sub: "Try it out",       price: 44.98, sku: "PG-STEAM-X1" },
-    2: { name: "2 brushes", sub: "One for each pet", price: 78.32, sku: "PG-STEAM-X2" },
-    3: { name: "3 brushes", sub: "Spares and gifts", price: 103.32, sku: "PG-STEAM-X3" },
+    2: { name: "2 brushes", sub: "One for each pet", price: 78.31, sku: "PG-STEAM-X2" },
+    3: { name: "3 brushes", sub: "Spares and gifts", price: 103.31, sku: "PG-STEAM-X3" },
   },
   colours: {
     orange: { name: "Orange", image: "/assets/img/steam-brush-orange.webp" },
