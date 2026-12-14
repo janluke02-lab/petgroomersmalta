@@ -351,10 +351,15 @@ function renderCart() {
   if (!drawer) return;
   const list = $("[data-cart-items]", drawer);
   list.innerHTML = "";
+  const d = activeDiscount();
+  let running = 0; // share the discount over the lines so they always add up to the total
   Object.entries(cart).forEach(([key, q]) => {
     const p = packOf(key);
     const c = colourOf(key);
     if (!p || !c) return;
+    const full = p.price * q;
+    const lineOff = discountOff(running + full, d) - discountOff(running, d);
+    running += full;
     const li = document.createElement("li");
     li.className = "cart-item";
     li.innerHTML = `
@@ -369,7 +374,10 @@ function renderCart() {
         </div>
       </div>
       <div class="ci-right">
-        <span class="ci-price">${euro(p.price * q)}</span>
+        <div class="ci-prices">
+          ${d ? `<s class="ci-was" aria-label="normal price ${euro(full)}">${euro(full)}</s>` : ""}
+          <span class="ci-price">${euro(full - lineOff)}</span>
+        </div>
         <button type="button" class="ci-remove">Remove</button>
       </div>`;
     $$("[data-ci]", li).forEach((b) =>
@@ -383,7 +391,6 @@ function renderCart() {
   $("[data-cart-foot]", drawer).hidden = empty;
   $("[data-cart-free]", drawer).hidden = empty;
   const sub = cartTotal();
-  const d = activeDiscount();
   const off = discountOff(sub, d);
   $("[data-cart-subtotal]", drawer).textContent = euro(sub);
   $("[data-cart-discount]", drawer).hidden = !off;
